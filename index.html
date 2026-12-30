@@ -72,7 +72,7 @@
     <div class="row">
       <button class="primary" id="share">Share set</button>
       <button id="toglasses" class="standalone-only">Open on my glasses</button>
-      <button id="hang" class="primary glasses-only">Hang on my glasses</button>
+
       <button id="clear">Clear</button>
     </div>
     <p class="muted" id="note">The set travels inside the link itself; no website or server keeps it.</p>
@@ -218,7 +218,10 @@ $("save").onclick = () => {
   const name = prompt("Name this set", `Set ${savedList().length + 1}`); if (!name) return;
   const list = savedList(); list.push({ name, s: encodeSet() }); localStorage.setItem("gallery.saved", JSON.stringify(list)); listSaved();
 };
-function saveCurrent() { localStorage.setItem("gallery.current", encodeSet()); }
+function saveCurrent() {
+  localStorage.setItem("gallery.current", encodeSet());
+  if (!STANDALONE && ws && ws.readyState === 1) hang();   // on the glasses' page, changes hang straight away
+}
 
 // ---------------- glasses ----------------
 const withCode = u => u + (u.includes("?") ? "&" : "?") + "code=" + encodeURIComponent(code);
@@ -251,7 +254,7 @@ function connect() {
       $("rectime").textContent = m.recording ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} · recording` : "";
       if (wasRecording && !m.recording) setTimeout(listClips, 1500);
       wasRecording = m.recording; recording = m.recording;
-    } else if (m.type === "hung") $("note").textContent = `On your glasses: ${m.count} paintings. Each appears when you're near its card.`;
+    } else if (m.type === "hung") $("note").textContent = `On your glasses: ${m.count} paintings. Each appears on its card's wall.`;
   };
 }
 let pendingHello = null;   // the glasses can answer before the painting list has loaded
@@ -276,9 +279,9 @@ function hang() {
       : { card: c, in_use: false };
   });
   ws.send(JSON.stringify({ type: "set", cards }));
-  $("note").textContent = "Sending to the glasses…";
+  $("note").textContent = "Updating the glasses…";
 }
-$("hang").onclick = hang;
+
 
 // ---------------- recording ----------------
 let recording = false, wasRecording = false;
