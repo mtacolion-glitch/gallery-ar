@@ -1,0 +1,136 @@
+{
+ "paintings": [
+  {
+   "id": "grande-jatte",
+   "title": "A Sunday on La Grande Jatte — 1884",
+   "artist": "Georges Seurat",
+   "year": "1884–86",
+   "width_m": 3.081,
+   "height_m": 2.075,
+   "credit": "The Art Institute of Chicago",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg"
+  },
+  {
+   "id": "bedroom",
+   "title": "The Bedroom",
+   "artist": "Vincent van Gogh",
+   "year": "1889",
+   "width_m": 0.923,
+   "height_m": 0.736,
+   "credit": "The Art Institute of Chicago",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_The_Bedroom_-_Google_Art_Project.jpg"
+  },
+  {
+   "id": "venus",
+   "title": "The Birth of Venus",
+   "artist": "Sandro Botticelli",
+   "year": "c. 1484–86",
+   "width_m": 2.789,
+   "height_m": 1.725,
+   "credit": "Uffizi Gallery, Florence",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg"
+  },
+  {
+   "id": "great-wave",
+   "title": "The Great Wave off Kanagawa",
+   "artist": "Katsushika Hokusai",
+   "year": "c. 1830–32",
+   "width_m": 0.379,
+   "height_m": 0.257,
+   "credit": "The Metropolitan Museum of Art",
+   "license": "CC0 / Public domain",
+   "source": "https://www.metmuseum.org/art/collection/search/45434"
+  },
+  {
+   "id": "harvesters",
+   "title": "The Harvesters",
+   "artist": "Pieter Bruegel the Elder",
+   "year": "1565",
+   "width_m": 1.62,
+   "height_m": 1.19,
+   "credit": "The Metropolitan Museum of Art",
+   "license": "CC0 / Public domain",
+   "source": "https://www.metmuseum.org/art/collection/search/435809"
+  },
+  {
+   "id": "kiss",
+   "title": "The Kiss",
+   "artist": "Gustav Klimt",
+   "year": "1907–08",
+   "width_m": 1.8,
+   "height_m": 1.8,
+   "credit": "Österreichische Galerie Belvedere, Vienna",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg"
+  },
+  {
+   "id": "school-of-athens",
+   "title": "The School of Athens",
+   "artist": "Raphael",
+   "year": "1509–11",
+   "width_m": 7.7,
+   "height_m": 5.0,
+   "credit": "Apostolic Palace, Vatican",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg"
+  },
+  {
+   "id": "wedding-cana",
+   "title": "The Wedding at Cana",
+   "artist": "Paolo Veronese",
+   "year": "1563",
+   "width_m": 9.94,
+   "height_m": 6.77,
+   "credit": "Musée du Louvre",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Paolo_Veronese_008.jpg"
+  },
+  {
+   "id": "two-sisters",
+   "title": "Two Sisters (On the Terrace)",
+   "artist": "Pierre-Auguste Renoir",
+   "year": "1881",
+   "width_m": 0.809,
+   "height_m": 1.004,
+   "credit": "The Art Institute of Chicago",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Two_Sisters_(On_the_Terrace)_-_Google_Art_Project.jpg"
+  },
+  {
+   "id": "water-lilies",
+   "title": "Water Lilies",
+   "artist": "Claude Monet",
+   "year": "1906",
+   "width_m": 0.941,
+   "height_m": 0.899,
+   "credit": "The Art Institute of Chicago",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg"
+  },
+  {
+   "id": "wheat-field",
+   "title": "Wheat Field with Cypresses",
+   "artist": "Vincent van Gogh",
+   "year": "1889",
+   "width_m": 0.934,
+   "height_m": 0.732,
+   "credit": "The Metropolitan Museum of Art",
+   "license": "CC0 / Public domain",
+   "source": "https://www.metmuseum.org/art/collection/search/436535"
+  },
+  {
+   "id": "water-pitcher",
+   "title": "Young Woman with a Water Pitcher",
+   "artist": "Johannes Vermeer",
+   "year": "c. 1662",
+   "width_m": 0.406,
+   "height_m": 0.457,
+   "credit": "The Metropolitan Museum of Art",
+   "license": "CC0 / Public domain",
+   "source": "https://www.metmuseum.org/art/collection/search/437881"
+  }
+ ]
+}

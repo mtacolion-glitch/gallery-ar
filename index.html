@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gallery AR</title>
+<style>
+  :root { --bg:#1b1d1a; --panel:#252823; --line:#3a3e36; --text:#ecebe4; --dim:#a5a89c; --accent:#e8cf9a; --green:#9cc59a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.35 -apple-system, system-ui, Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 14px 8px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; font-weight:600; margin:0; flex:1; letter-spacing:.2px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#666; flex:none; }
+  .dot.on { background:var(--green); }
+  #status { color:var(--dim); font-size:13px; text-align:right; }
+  main { padding:10px 12px 90px; max-width:640px; margin:0 auto; }
+  .row { display:flex; gap:8px; align-items:center; margin:10px 0; flex-wrap:wrap; }
+  .card { background:var(--panel); border-radius:14px; padding:10px 12px; margin:10px 0; }
+  .card h2 { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.8px; margin:0 0 8px; font-weight:600; }
+  button, a.btn { background:#30342d; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 12px; font:inherit; }
+  button:active { background:#3a3f36; }
+  button.primary { background:var(--accent); color:#2a2418; border-color:transparent; font-weight:600; }
+  .muted { color:var(--dim); font-size:13px; }
+  .hidden { display:none !important; }
+  body.standalone .glasses-only { display:none !important; }
+  body:not(.standalone) .standalone-only { display:none !important; }
+  /* the 12 court cards */
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .slot { background:#2c2f29; border:1px solid var(--line); border-radius:12px; padding:0; overflow:hidden; text-align:left; display:flex; flex-direction:column; min-height:150px; }
+  .slot .face { padding:6px 8px; font-weight:600; font-size:14px; display:flex; justify-content:space-between; }
+  .slot .face .suit.red { color:#e58a80; }
+  .slot .pic { flex:1; background:#1f211d center/cover no-repeat; min-height:84px; }
+  .slot .pic.empty { display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:12px; }
+  .slot .t { padding:5px 8px 7px; font-size:11.5px; color:var(--dim); line-height:1.25; }
+  /* painting picker */
+  #picker { position:fixed; inset:0; background:#000a; z-index:20; display:flex; align-items:flex-end; }
+  #picker .sheet { background:var(--bg); width:100%; max-height:86vh; overflow:auto; border-radius:16px 16px 0 0; padding:12px 12px 28px; }
+  .plist { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; }
+  .pitem { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:0; overflow:hidden; text-align:left; }
+  .pitem.sel { border-color:var(--accent); }
+  .pitem img { width:100%; height:110px; object-fit:cover; display:block; background:#1f211d; }
+  .pitem div { padding:6px 8px 8px; font-size:12.5px; }
+  .pitem small { color:var(--dim); display:block; }
+  #saved button { margin:0 6px 6px 0; }
+  #rec { min-width:96px; } #rec.on { background:#e0605a; color:#fff; border-color:transparent; }
+  #paircode { font-size:22px; letter-spacing:6px; width:9em; background:#30342d; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/build/three.module.min.js" } }</script>
+</head>
+<body>
+<header>
+  <div class="dot" id="conn"></div>
+  <h1>Gallery AR</h1>
+  <div id="status">loading…</div>
+</header>
+
+<div id="pair" class="hidden"><main>
+  <div class="card">
+    <h2>Pair with the glasses</h2>
+    <div class="muted" id="pairmsg">Enter the 6-digit code shown low in the glasses.</div>
+    <div class="row"><input id="paircode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="primary" id="pairgo">Pair</button></div>
+  </div>
+</main></div>
+
+<main id="app">
+  <p class="muted" id="intro">Pick a painting for each playing card. Whoever has Gallery AR glasses hangs each card on a wall, and that card's painting appears there at its real size.</p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="card">
+    <h2>This set</h2>
+    <div class="row">
+      <button class="primary" id="share">Share set</button>
+      <button id="toglasses" class="standalone-only">Open on my glasses</button>
+      <button id="hang" class="primary glasses-only">Hang on my glasses</button>
+      <button id="clear">Clear</button>
+    </div>
+    <p class="muted" id="note">The set travels inside the link itself; no website or server keeps it.</p>
+  </div>
+
+  <div class="card glasses-only">
+    <h2>Recording</h2>
+    <div class="row"><button id="rec">● Record</button><span class="muted" id="rectime"></span></div>
+    <p class="muted">Records what you see in the glasses. Clips stay on the puck until you save them below.</p>
+  </div>
+
+  <div class="card glasses-only">
+    <h2>Recordings</h2>
+    <div class="muted">Saved over your home Wi‑Fi only. On iPhone, Safari asks "Download?": tap Download, then find it under the ⬇ button by the address bar (or Files → Downloads).</div>
+    <div id="clips"></div>
+    <div class="row"><button id="clipsrefresh">Refresh</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Saved sets</h2>
+    <div class="row"><button id="save">Save this set</button></div>
+    <div id="saved"></div>
+  </div>
+
+  <div class="card">
+    <h2>Paintings</h2>
+    <div id="credits" class="muted"></div>
+  </div>
+</main>
+
+<div id="picker" class="hidden"><div class="sheet">
+  <div class="row" style="margin-top:0"><strong id="pickfor" style="flex:1"></strong><button id="pickclose">Done</button></div>
+  <div class="row"><button id="pickview" class="standalone-only">See it on my wall (AR)</button><button id="pickempty">Leave this card empty</button></div>
+  <p class="muted" id="pickinfo"></p>
+  <div class="plist" id="plist"></div>
+</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// Two homes: the public website (stand-alone: pick, share, see in AR, open on your glasses) or served
+// by the Gallery AR glasses on port 8081 (pick and hang straight on them).
+const STANDALONE = location.port !== "8081" || new URLSearchParams(location.search).has("standalone");
+if (STANDALONE) document.body.classList.add("standalone");
+const SITE = STANDALONE ? new URL(".", location.href).href : "https://mtacolion-glitch.github.io/gallery-ar/";
+const RANKS = { J: "Jack", Q: "Queen", K: "King" }, SUITS = { H: ["♥", "Hearts", true], D: ["♦", "Diamonds", true], S: ["♠", "Spades", false], C: ["♣", "Clubs", false] };
+const CARDS = []; for (const s of "HDSC") for (const r of "JQK") CARDS.push(r + s);
+const cardName = c => `${RANKS[c[0]]} of ${SUITS[c[1]][1]}`;
+
+let catalog = [], set = {}, picking = null, ws = null, code = localStorage.getItem("gallery.code") || "";
+const byId = id => catalog.find(p => p.id === id);
+const img = (p, size) => SITE + `images/${size}/${p.id}.jpg`;
+const sizeText = p => `${Math.round(p.width_m * 100)} × ${Math.round(p.height_m * 100)} cm`;
+
+// ---------------- the grid ----------------
+function drawGrid() {
+  const g = $("grid"); g.innerHTML = "";
+  for (const c of CARDS) {
+    const p = byId(set[c]);
+    const b = document.createElement("button"); b.className = "slot";
+    const face = document.createElement("div"); face.className = "face";
+    const r = document.createElement("span"); r.textContent = c[0];
+    const s = document.createElement("span"); s.className = "suit" + (SUITS[c[1]][2] ? " red" : ""); s.textContent = SUITS[c[1]][0];
+    face.append(r, s);
+    const pic = document.createElement("div"); pic.className = "pic" + (p ? "" : " empty");
+    if (p) pic.style.backgroundImage = `url("${img(p, "thumb")}")`; else pic.textContent = "empty";
+    const t = document.createElement("div"); t.className = "t"; t.textContent = p ? `${p.title} · ${p.artist}` : cardName(c);
+    b.append(face, pic, t); b.onclick = () => openPicker(c); g.appendChild(b);
+  }
+}
+
+// ---------------- picker ----------------
+function openPicker(c) {
+  picking = c; $("pickfor").textContent = cardName(c); $("picker").classList.remove("hidden");
+  const list = $("plist"); list.innerHTML = "";
+  for (const p of catalog) {
+    const b = document.createElement("button"); b.className = "pitem" + (set[c] === p.id ? " sel" : "");
+    const im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; im.src = img(p, "thumb");
+    const d = document.createElement("div"); d.textContent = p.title;
+    const sm = document.createElement("small"); sm.textContent = `${p.artist}, ${p.year} · ${sizeText(p)}`; d.appendChild(sm);
+    b.append(im, d);
+    b.onclick = () => { set[c] = p.id; saveCurrent(); drawGrid(); showPickInfo(); for (const x of list.children) x.classList.remove("sel"); b.classList.add("sel"); };
+    list.appendChild(b);
+  }
+  showPickInfo();
+}
+function showPickInfo() {
+  const p = byId(set[picking]);
+  $("pickinfo").textContent = p ? `${p.title}, ${p.artist}. ${sizeText(p)}${p.width_m > 3 || p.height_m > 2.6 ? ": bigger than most walls, so stand well back to see it whole." : "."}` : "No painting on this card.";
+  $("pickview").disabled = !p;
+}
+$("pickclose").onclick = () => { $("picker").classList.add("hidden"); picking = null; };
+$("pickempty").onclick = () => { delete set[picking]; saveCurrent(); drawGrid(); openPicker(picking); };
+$("pickview").onclick = async () => {
+  const p = byId(set[picking]); if (!p) return;
+  $("pickinfo").textContent = "Preparing AR…";
+  try { const ar = await import("./ar.js"); await ar.viewOnWall(p, img(p, "web"), m => $("pickinfo").textContent = m); }
+  catch (e) { $("pickinfo").textContent = "Couldn't open AR: " + e.message; }
+};
+
+// ---------------- sharing ----------------
+// A set is just card -> painting, carried in the link after "#" (never sent to any server).
+const encodeSet = () => CARDS.filter(c => set[c]).map(c => `${c}.${set[c]}`).join("~");
+function decodeSet(s) {
+  const out = {};
+  for (const part of s.split("~").slice(0, 12)) {
+    const [c, id] = part.split("."); if (CARDS.includes(c) && byId(id)) out[c] = id;   // only known cards and paintings
+  }
+  return out;
+}
+const shareURL = () => SITE + "#s=" + encodeSet();
+$("share").onclick = async () => {
+  if (!Object.keys(set).length) { alert("Pick some paintings first."); return; }
+  const url = shareURL();
+  try { if (navigator.share) { await navigator.share({ title: "A set of paintings for your walls", url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); $("note").textContent = "Link copied."; } catch { prompt("Copy this link", url); }
+};
+$("toglasses").onclick = () => {
+  let addr = localStorage.getItem("gallery.glasses") || "";
+  addr = prompt("Your glasses' address, as shown low in the glasses (numbers and a colon, like 192.168.1.20:8081)", addr); if (!addr) return;
+  addr = addr.replace(/^https?:\/\//, "").replace(/\/.*$/, ""); if (!addr.includes(":")) addr += ":8081";
+  localStorage.setItem("gallery.glasses", addr);
+  location.href = `http://${addr}/#s=${encodeSet()}`;
+};
+$("clear").onclick = () => { if (Object.keys(set).length && confirm("Take every painting off the cards?")) { set = {}; saveCurrent(); drawGrid(); } };
+
+// ---------------- saved sets (this phone only) ----------------
+const savedList = () => { try { return JSON.parse(localStorage.getItem("gallery.saved") || "[]"); } catch { return []; } };
+function listSaved() {
+  const box = $("saved"); box.innerHTML = ""; const list = savedList();
+  if (!list.length) { box.innerHTML = '<p class="muted">Saved sets stay on this phone.</p>'; return; }
+  list.forEach((a, i) => {
+    const b = document.createElement("button"); b.textContent = a.name;
+    b.onclick = () => { set = decodeSet(a.s); saveCurrent(); drawGrid(); };
+    b.oncontextmenu = ev => { ev.preventDefault(); if (confirm(`Delete "${a.name}"?`)) { list.splice(i, 1); localStorage.setItem("gallery.saved", JSON.stringify(list)); listSaved(); } };
+    box.appendChild(b);
+  });
+}
+$("save").onclick = () => {
+  const name = prompt("Name this set", `Set ${savedList().length + 1}`); if (!name) return;
+  const list = savedList(); list.push({ name, s: encodeSet() }); localStorage.setItem("gallery.saved", JSON.stringify(list)); listSaved();
+};
+function saveCurrent() { localStorage.setItem("gallery.current", encodeSet()); }
+
+// ---------------- glasses ----------------
+const withCode = u => u + (u.includes("?") ? "&" : "?") + "code=" + encodeURIComponent(code);
+function showPair(msg) { $("pair").classList.remove("hidden"); $("app").classList.add("hidden"); if (msg) $("pairmsg").textContent = msg; }
+async function tryPair(c) {
+  try {
+    const r = await fetch(`/pair?code=${encodeURIComponent(c)}`, { cache: "no-store" });
+    if (r.ok) { code = c; localStorage.setItem("gallery.code", c); $("pair").classList.add("hidden"); $("app").classList.remove("hidden"); return true; }
+    const j = await r.json().catch(() => ({}));
+    showPair(j.locked ? "Too many tries. Wait a minute, then enter the code shown in the glasses." : "That code didn't match. Enter the 6-digit code shown in the glasses.");
+  } catch { showPair("Can't reach the glasses. Check the phone is on the same Wi-Fi as the puck."); }
+  return false;
+}
+$("pairgo").onclick = async () => { const c = $("paircode").value.replace(/\D/g, ""); if (c.length === 6 && await tryPair(c)) connect(); };
+function connect() {
+  ws = new WebSocket(withCode(`ws://${location.host}/ws`));
+  let opened = false;
+  ws.onopen = () => { opened = true; $("conn").classList.add("on"); $("status").textContent = "glasses connected"; listClips(); };
+  ws.onclose = async () => {
+    $("conn").classList.remove("on"); $("status").textContent = "glasses not reachable";
+    if (!opened) { try { const r = await fetch(withCode("/pair"), { cache: "no-store" }); if (r.status === 403) { showPair(); return; } } catch {} }
+    setTimeout(connect, 2000);
+  };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "hello") {
+      // What the glasses show now, unless a shared link brought a set to offer.
+      const shared = location.hash.match(/s=([\w.~-]*)/);
+      if (shared) {
+        window.history.replaceState(null, "", location.pathname);
+        const s = decodeSet(shared[1]);
+        if (Object.keys(s).length && confirm(`Hang this shared set (${Object.keys(s).length} paintings) on your glasses? It replaces the paintings on those cards.`)) { set = s; drawGrid(); hang(); return; }
+      }
+      set = {}; for (const e of (m.cards || [])) if (e.painting && byId(e.painting.id)) set[e.card] = e.painting.id;
+      drawGrid();
+      $("status").textContent = `glasses connected · ${m.placed || 0} cards on walls`;
+    } else if (m.type === "status") {
+      const r = $("rec"); r.classList.toggle("on", m.recording); r.textContent = m.recording ? "■ Stop" : "● Record";
+      const sec = Math.floor(m.recordingSeconds || 0);
+      $("rectime").textContent = m.recording ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} · recording` : "";
+      if (wasRecording && !m.recording) setTimeout(listClips, 1500);
+      wasRecording = m.recording; recording = m.recording;
+    } else if (m.type === "hung") $("note").textContent = `On your glasses: ${m.count} paintings. Each appears when you're near its card.`;
+  };
+}
+function hang() {
+  if (!ws || ws.readyState !== 1) { $("note").textContent = "Glasses not connected."; return; }
+  const cards = CARDS.map(c => {
+    const p = byId(set[c]);
+    return p ? { card: c, in_use: true, hang_mode: "auto", card_above_bottom_m: 1, scale: 1,
+      painting: { id: p.id, title: p.title, artist: p.artist, year: p.year, width_m: p.width_m, height_m: p.height_m, image_url: img(p, "full"), credit: p.credit, license: p.license } }
+      : { card: c, in_use: false };
+  });
+  ws.send(JSON.stringify({ type: "set", cards }));
+  $("note").textContent = "Sending to the glasses…";
+}
+$("hang").onclick = hang;
+
+// ---------------- recording ----------------
+let recording = false, wasRecording = false;
+$("rec").onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "record", on: !recording })); };
+function clipLabel(n) {   // Gallery_20261230_131152.mp4 -> 30 Dec, 13:11:52
+  const m = n.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/); if (!m) return n;
+  return `${new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${m[4]}:${m[5]}:${m[6]}`;
+}
+async function listClips() {
+  const box = $("clips");
+  try {
+    const j = await (await fetch(withCode("/rec/list"), { cache: "no-store" })).json();
+    box.innerHTML = "";
+    if (!j.clips.length) { box.innerHTML = '<div class="muted">No clips on the puck.</div>'; return; }
+    for (const c of j.clips) {
+      const row = document.createElement("div"); row.className = "row";
+      const lab = document.createElement("span"); lab.textContent = `${clipLabel(c.name)} · ${(c.bytes / 1048576).toFixed(1)} MB`;
+      const save = document.createElement("a"); save.textContent = "Save to phone"; save.className = "btn";
+      save.href = withCode("/rec/get/" + encodeURIComponent(c.name)); save.setAttribute("download", c.name);
+      const del = document.createElement("button"); del.textContent = "Delete";
+      del.onclick = async () => { if (!confirm(`Delete the ${clipLabel(c.name)} clip from the glasses' puck? Save it first if you want to keep it.`)) return;
+        await fetch(withCode("/rec/del/" + encodeURIComponent(c.name)), { cache: "no-store" }); listClips(); };
+      row.append(lab, save, del); box.appendChild(row);
+    }
+  } catch { box.innerHTML = '<div class="muted">Couldn\'t reach the glasses.</div>'; }
+}
+$("clipsrefresh").onclick = listClips;
+
+// ---------------- start ----------------
+async function boot() {
+  try { catalog = (await (await fetch(SITE + "catalog.json", { cache: "no-cache" })).json()).paintings; }
+  catch { $("status").textContent = STANDALONE ? "couldn't load the paintings" : "needs internet for the painting list"; return; }
+  const cr = $("credits"); cr.innerHTML = "";
+  for (const p of catalog) { const d = document.createElement("div"); const a = document.createElement("a"); a.href = p.source; a.textContent = p.title; a.style.color = "inherit"; d.append(a, ` · ${p.artist}, ${p.year} · ${p.credit} · ${p.license}`); cr.appendChild(d); }
+  listSaved();
+  if (STANDALONE) {
+    set = decodeSet(localStorage.getItem("gallery.current") || "");
+    const h = location.hash.match(/s=([\w.~-]*)/);
+    if (h) { const s = decodeSet(h[1]); if (Object.keys(s).length) { set = s; saveCurrent(); $("note").textContent = "Someone shared this set of paintings with you."; } }
+    $("status").textContent = "On this phone"; $("conn").classList.add("on");
+    drawGrid();
+  } else {
+    drawGrid();
+    if (code && await tryPair(code)) connect(); else showPair();
+  }
+}
+boot();
+</script>
+</body>
+</html>
