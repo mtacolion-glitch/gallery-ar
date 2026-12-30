@@ -9,7 +9,8 @@
    "height_m": 2.075,
    "credit": "The Art Institute of Chicago",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg",
+   "aka": "dfbc51fd-4caa-473e-88b1-510321ff8fff"
   },
   {
    "id": "bedroom",
@@ -20,7 +21,8 @@
    "height_m": 0.736,
    "credit": "The Art Institute of Chicago",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_The_Bedroom_-_Google_Art_Project.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_The_Bedroom_-_Google_Art_Project.jpg",
+   "aka": "2f70af73-c86d-469b-a460-703974a2f969"
   },
   {
    "id": "venus",
@@ -31,7 +33,8 @@
    "height_m": 1.725,
    "credit": "Uffizi Gallery, Florence",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+   "aka": "2244275a-d4cc-46fb-a54e-703736b09ca3"
   },
   {
    "id": "great-wave",
@@ -42,7 +45,8 @@
    "height_m": 0.257,
    "credit": "The Metropolitan Museum of Art",
    "license": "CC0 / Public domain",
-   "source": "https://www.metmuseum.org/art/collection/search/45434"
+   "source": "https://www.metmuseum.org/art/collection/search/45434",
+   "aka": "825fe2f1-039b-43a9-8b14-78888f7af79e"
   },
   {
    "id": "harvesters",
@@ -53,7 +57,8 @@
    "height_m": 1.19,
    "credit": "The Metropolitan Museum of Art",
    "license": "CC0 / Public domain",
-   "source": "https://www.metmuseum.org/art/collection/search/435809"
+   "source": "https://www.metmuseum.org/art/collection/search/435809",
+   "aka": "72af73cf-a88d-41ab-a20f-8d5ce0315e89"
   },
   {
    "id": "kiss",
@@ -64,7 +69,8 @@
    "height_m": 1.8,
    "credit": "Österreichische Galerie Belvedere, Vienna",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+   "aka": "2f5567cf-f29c-45d7-9aa6-b5475ab4b909"
   },
   {
    "id": "school-of-athens",
@@ -75,7 +81,8 @@
    "height_m": 5.0,
    "credit": "Apostolic Palace, Vatican",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+   "aka": "ad0241fd-ee0f-43ce-be13-e5de48684b78"
   },
   {
    "id": "wedding-cana",
@@ -86,7 +93,8 @@
    "height_m": 6.77,
    "credit": "Musée du Louvre",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Paolo_Veronese_008.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Paolo_Veronese_008.jpg",
+   "aka": "3c987a69-9a17-418a-99e7-3d106ca6ee0e"
   },
   {
    "id": "two-sisters",
@@ -97,7 +105,8 @@
    "height_m": 1.004,
    "credit": "The Art Institute of Chicago",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Two_Sisters_(On_the_Terrace)_-_Google_Art_Project.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Two_Sisters_(On_the_Terrace)_-_Google_Art_Project.jpg",
+   "aka": "e60c5fd4-1121-4fd4-8600-992ca01ecf08"
   },
   {
    "id": "water-lilies",
@@ -108,7 +117,8 @@
    "height_m": 0.899,
    "credit": "The Art Institute of Chicago",
    "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg",
+   "aka": "b68bc4c4-4d3f-43dd-a81d-27d85ee0db64"
   },
   {
    "id": "wheat-field",
@@ -119,7 +129,8 @@
    "height_m": 0.732,
    "credit": "The Metropolitan Museum of Art",
    "license": "CC0 / Public domain",
-   "source": "https://www.metmuseum.org/art/collection/search/436535"
+   "source": "https://www.metmuseum.org/art/collection/search/436535",
+   "aka": "ea350aa0-aee7-4294-bd60-29f66af69e5c"
   },
   {
    "id": "water-pitcher",
@@ -130,7 +141,8 @@
    "height_m": 0.457,
    "credit": "The Metropolitan Museum of Art",
    "license": "CC0 / Public domain",
-   "source": "https://www.metmuseum.org/art/collection/search/437881"
+   "source": "https://www.metmuseum.org/art/collection/search/437881",
+   "aka": "9b6736b9-3cb4-48eb-8ea8-f4b76bb6e679"
   }
  ]
 }

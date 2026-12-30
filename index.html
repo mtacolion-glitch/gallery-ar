@@ -117,13 +117,16 @@ const $ = id => document.getElementById(id);
 // by the Gallery AR glasses on port 8081 (pick and hang straight on them).
 const STANDALONE = location.port !== "8081" || new URLSearchParams(location.search).has("standalone");
 if (STANDALONE) document.body.classList.add("standalone");
-const SITE = STANDALONE ? new URL(".", location.href).href : "https://mtacolion-glitch.github.io/gallery-ar/";
+// The list and thumbnails come from wherever this page came from (the glasses carry their own copy);
+// share links and the glasses' full-size images point at the public site.
+const SITE = new URL(".", location.href).href;
+const PUBLIC = STANDALONE ? SITE : "https://mtacolion-glitch.github.io/gallery-ar/";
 const RANKS = { J: "Jack", Q: "Queen", K: "King" }, SUITS = { H: ["♥", "Hearts", true], D: ["♦", "Diamonds", true], S: ["♠", "Spades", false], C: ["♣", "Clubs", false] };
 const CARDS = []; for (const s of "HDSC") for (const r of "JQK") CARDS.push(r + s);
 const cardName = c => `${RANKS[c[0]]} of ${SUITS[c[1]][1]}`;
 
 let catalog = [], set = {}, picking = null, ws = null, code = localStorage.getItem("gallery.code") || "";
-const byId = id => catalog.find(p => p.id === id);
+const byId = id => catalog.find(p => p.id === id || p.aka === id);   // aka: the id the old curator used
 const img = (p, size) => SITE + `images/${size}/${p.id}.jpg`;
 const sizeText = p => `${Math.round(p.width_m * 100)} × ${Math.round(p.height_m * 100)} cm`;
 
@@ -183,7 +186,7 @@ function decodeSet(s) {
   }
   return out;
 }
-const shareURL = () => SITE + "#s=" + encodeSet();
+const shareURL = () => PUBLIC + "#s=" + encodeSet();
 $("share").onclick = async () => {
   if (!Object.keys(set).length) { alert("Pick some paintings first."); return; }
   const url = shareURL();
@@ -241,17 +244,7 @@ function connect() {
   };
   ws.onmessage = ev => {
     const m = JSON.parse(ev.data);
-    if (m.type === "hello") {
-      // What the glasses show now, unless a shared link brought a set to offer.
-      const shared = location.hash.match(/s=([\w.~-]*)/);
-      if (shared) {
-        window.history.replaceState(null, "", location.pathname);
-        const s = decodeSet(shared[1]);
-        if (Object.keys(s).length && confirm(`Hang this shared set (${Object.keys(s).length} paintings) on your glasses? It replaces the paintings on those cards.`)) { set = s; drawGrid(); hang(); return; }
-      }
-      set = {}; for (const e of (m.cards || [])) if (e.painting && byId(e.painting.id)) set[e.card] = e.painting.id;
-      drawGrid();
-      $("status").textContent = `glasses connected · ${m.placed || 0} cards on walls`;
+    if (m.type === "hello") { if (!catalog.length) pendingHello = m; else onHello(m);
     } else if (m.type === "status") {
       const r = $("rec"); r.classList.toggle("on", m.recording); r.textContent = m.recording ? "■ Stop" : "● Record";
       const sec = Math.floor(m.recordingSeconds || 0);
@@ -261,12 +254,25 @@ function connect() {
     } else if (m.type === "hung") $("note").textContent = `On your glasses: ${m.count} paintings. Each appears when you're near its card.`;
   };
 }
+let pendingHello = null;   // the glasses can answer before the painting list has loaded
+function onHello(m) {
+  // What the glasses show now, unless a shared link brought a set to offer.
+  const shared = location.hash.match(/s=([\w.~-]*)/);
+  if (shared) {
+    window.history.replaceState(null, "", location.pathname);
+    const s = decodeSet(shared[1]);
+    if (Object.keys(s).length && confirm(`Hang this shared set (${Object.keys(s).length} paintings) on your glasses? It replaces the paintings on those cards.`)) { set = s; drawGrid(); hang(); return; }
+  }
+  set = {}; for (const e of (m.cards || [])) if (e.in_use && e.painting && byId(e.painting.id)) set[e.card] = byId(e.painting.id).id;
+  drawGrid();
+  $("status").textContent = `glasses connected · ${m.placed || 0} cards on walls`;
+}
 function hang() {
   if (!ws || ws.readyState !== 1) { $("note").textContent = "Glasses not connected."; return; }
   const cards = CARDS.map(c => {
     const p = byId(set[c]);
     return p ? { card: c, in_use: true, hang_mode: "auto", card_above_bottom_m: 1, scale: 1,
-      painting: { id: p.id, title: p.title, artist: p.artist, year: p.year, width_m: p.width_m, height_m: p.height_m, image_url: img(p, "full"), credit: p.credit, license: p.license } }
+      painting: { id: p.id, title: p.title, artist: p.artist, year: p.year, width_m: p.width_m, height_m: p.height_m, image_url: PUBLIC + `images/full/${p.id}.jpg`, credit: p.credit, license: p.license } }
       : { card: c, in_use: false };
   });
   ws.send(JSON.stringify({ type: "set", cards }));
@@ -303,8 +309,10 @@ $("clipsrefresh").onclick = listClips;
 
 // ---------------- start ----------------
 async function boot() {
+  // On the glasses: pair and connect first, whatever else happens.
+  if (!STANDALONE) { if (code && await tryPair(code)) connect(); else showPair(); }
   try { catalog = (await (await fetch(SITE + "catalog.json", { cache: "no-cache" })).json()).paintings; }
-  catch { $("status").textContent = STANDALONE ? "couldn't load the paintings" : "needs internet for the painting list"; return; }
+  catch { $("status").textContent = "couldn't load the paintings"; return; }
   const cr = $("credits"); cr.innerHTML = "";
   for (const p of catalog) { const d = document.createElement("div"); const a = document.createElement("a"); a.href = p.source; a.textContent = p.title; a.style.color = "inherit"; d.append(a, ` · ${p.artist}, ${p.year} · ${p.credit} · ${p.license}`); cr.appendChild(d); }
   listSaved();
@@ -314,10 +322,7 @@ async function boot() {
     if (h) { const s = decodeSet(h[1]); if (Object.keys(s).length) { set = s; saveCurrent(); $("note").textContent = "Someone shared this set of paintings with you."; } }
     $("status").textContent = "On this phone"; $("conn").classList.add("on");
     drawGrid();
-  } else {
-    drawGrid();
-    if (code && await tryPair(code)) connect(); else showPair();
-  }
+  } else { drawGrid(); if (pendingHello) { onHello(pendingHello); pendingHello = null; } }
 }
 boot();
 </script>
