@@ -27,7 +27,10 @@ export async function viewOnWall(p, imageUrl, progress) {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!isIOS) { progress?.("Seeing it on your wall works on iPhone for now (AR Quick Look)."); return; }
   progress?.("Loading the painting…");
-  const scene = new THREE.Group(); scene.add(await buildPainting(p, imageUrl)); scene.updateMatrixWorld(true);
+  // For wall placement Quick Look treats the wall like a floor: the model's up axis (+Y) comes out of
+  // the wall and its -Z points up the wall. So lay the painting face-up: front +Z -> +Y, top +Y -> -Z.
+  const scene = new THREE.Group(), painting = await buildPainting(p, imageUrl);
+  painting.rotation.x = -Math.PI / 2; scene.add(painting); scene.updateMatrixWorld(true);
   progress?.("Preparing AR…");
   const usdz = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: "vertical" } } });
   const url = URL.createObjectURL(new Blob([usdz], { type: "model/vnd.usdz+zip" }));
