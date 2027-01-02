@@ -106,6 +106,15 @@
   </div>
 
   <div class="card glasses-only">
+    <h2>Outdoors</h2>
+    <div class="row"><button id="outdoor">Outdoor mode: off</button><span class="muted" id="geo"></span></div>
+    <p class="muted">Outdoor mode works out exactly where you are by matching the glasses' camera view with Google Street View. While it's on, camera images and your location go to Google; turn it off and nothing is sent. Your pins stay on the glasses.</p>
+    <div class="row"><button class="primary" id="pinhere" disabled>Pin the selected painting here</button></div>
+    <p class="muted" id="pinmsg">Stand where you want to look from and face the spot: the painting appears a few steps ahead, at its real size.</p>
+    <div id="pins"></div>
+  </div>
+
+  <div class="card glasses-only">
     <h2>Recording</h2>
     <div class="row"><button id="rec">● Record</button><span class="muted" id="rectime"></span></div>
     <p class="muted">Records what you see in the glasses. Clips stay on the puck until you save them below.</p>
@@ -323,6 +332,8 @@ function connect() {
       $("rectime").textContent = m.recording ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} · recording` : "";
       if (wasRecording && !m.recording) setTimeout(listClips, 1500);
       wasRecording = m.recording; recording = m.recording;
+      showGeo(m);
+    } else if (m.type === "pins") { pins = m.pins || []; listPins(); if (m.message) $("pinmsg").textContent = m.message;
     } else if (m.type === "hung") $("note").textContent = `On your glasses: ${m.count} paintings. Each appears on its card's wall.`;
   };
 }
@@ -351,6 +362,43 @@ function hang() {
   $("note").textContent = "Updating the glasses…";
 }
 
+
+// ---------------- outdoors ----------------
+let outdoorOn = false, pins = [];
+const STATE_TEXT = { off: "", Initializing: "starting…", Running: "", Paused: "paused", unavailable: "not available on these glasses" };
+function showGeo(m) {
+  outdoorOn = !!m.outdoor;
+  $("outdoor").textContent = `Outdoor mode: ${outdoorOn ? "on" : "off"}`; $("outdoor").classList.toggle("primary", outdoorOn);
+  let t = STATE_TEXT[m.outdoorState] ?? m.outdoorState ?? "";
+  if (outdoorOn && m.hAcc >= 0) t = `position ±${m.hAcc.toFixed(1)} m, direction ±${Math.round(m.yawAcc)}°` + (m.hAcc <= 8 && m.yawAcc <= 12 ? ` · ${m.pinsShown} pin${m.pinsShown === 1 ? "" : "s"} in view` : " · look around at buildings");
+  else if (outdoorOn && m.outdoorState === "Running") t = "finding where you are… look at buildings and the street";
+  $("geo").textContent = t;
+  const p = byId(set[selected]);
+  $("pinhere").disabled = !outdoorOn || !p; $("pinhere").textContent = p ? `Pin ${p.title} here` : "Pick a painting on a card first";
+}
+$("outdoor").onclick = () => {
+  if (!ws || ws.readyState !== 1) return;
+  if (!outdoorOn && !confirm("Turn on outdoor mode? While it's on, the glasses send camera images and your location to Google to work out exactly where you are.")) return;
+  ws.send(JSON.stringify({ type: "outdoor", on: !outdoorOn }));
+};
+$("pinhere").onclick = () => {
+  const p = byId(set[selected]); if (!p || !ws || ws.readyState !== 1) return;
+  $("pinmsg").textContent = "Pinning…";
+  ws.send(JSON.stringify({ type: "pin", painting: { id: p.id, title: p.title, artist: p.artist, year: p.year, width_m: p.width_m, height_m: p.height_m, image_url: PUBLIC + `images/full/${p.id}.jpg`, credit: p.credit, license: p.license } }));
+};
+function listPins() {
+  const box = $("pins"); box.innerHTML = "";
+  if (!pins.length) { box.innerHTML = '<div class="muted">No outdoor pins yet.</div>'; return; }
+  for (const pin of pins) {
+    const row = document.createElement("div"); row.className = "row";
+    const when = new Date(Number(BigInt("0x" + pin.id) / 10000n - 62135596800000n));
+    const lab = document.createElement("span"); lab.style.flex = "1";
+    lab.textContent = `${pin.painting.title} · ${when.toLocaleDateString(undefined, { day: "numeric", month: "short" })} · ±${pin.hAcc.toFixed(1)} m`;
+    const del = document.createElement("button"); del.textContent = "Remove";
+    del.onclick = () => { if (confirm(`Remove the ${pin.painting.title} pin?`)) ws.send(JSON.stringify({ type: "unpin", id: pin.id })); };
+    row.append(lab, del); box.appendChild(row);
+  }
+}
 
 // ---------------- recording ----------------
 let recording = false, wasRecording = false;
