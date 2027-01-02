@@ -19,6 +19,7 @@
   .card h2 { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.8px; margin:0 0 8px; font-weight:600; }
   button, a.btn { background:#30342d; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 12px; font:inherit; }
   button:active { background:#3a3f36; }
+  button:disabled { opacity:.45; }
   button.primary { background:var(--accent); color:#2a2418; border-color:transparent; font-weight:600; }
   .muted { color:var(--dim); font-size:13px; }
   .hidden { display:none !important; }
@@ -43,6 +44,22 @@
   .pitem small { color:var(--dim); display:block; }
   #saved button { margin:0 6px 6px 0; }
   #rec { min-width:96px; } #rec.on { background:#e0605a; color:#fff; border-color:transparent; }
+  /* the wall: the whole set hung side by side at true relative size */
+  #wallbox { background:#2a2c27; border-radius:14px; padding:10px 10px 6px; margin:6px 0 10px; }
+  #wall { position:relative; width:100%; height:190px; overflow:hidden; }
+  #wall .floor { position:absolute; left:0; right:0; bottom:14px; border-top:1px solid #4a4e44; }
+  #wall .hung { position:absolute; background:#1f211d center/cover no-repeat; box-shadow:0 0 0 2px #b89a5c, 0 3px 8px #0008; cursor:pointer; padding:0; border:0; border-radius:1px; }
+  #wall .hung span { position:absolute; left:0; right:0; top:100%; margin-top:4px; font-size:10.5px; color:var(--dim); text-align:center; white-space:nowrap; }
+  #wall .hung span.red { color:#e58a80; }
+  #wall .person { position:absolute; bottom:14px; width:0; }
+  #wall .person svg { position:absolute; bottom:0; left:-50%; fill:#5a5e54; }
+  #wall .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:13px; text-align:center; padding:0 20px; }
+  #wallcap { font-size:12px; color:var(--dim); margin-top:2px; display:flex; justify-content:space-between; gap:8px; }
+  .step { display:inline-block; width:20px; height:20px; border-radius:50%; background:var(--accent); color:#2a2418; font-size:12px; font-weight:700; text-align:center; line-height:20px; margin-right:6px; }
+  .steph { font-size:14px; font-weight:600; margin:14px 2px 6px; }
+  #actions { position:sticky; bottom:0; z-index:6; background:linear-gradient(#1b1d1a00, var(--bg) 30%); padding:18px 0 calc(10px + env(safe-area-inset-bottom)); }
+  #actions .row { margin:0; }
+  #actions button { flex:1; }
   #paircode { font-size:22px; letter-spacing:6px; width:9em; background:#30342d; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/build/three.module.min.js" } }</script>
@@ -63,19 +80,27 @@
 </main></div>
 
 <main id="app">
-  <p class="muted" id="intro">Pick a painting for each playing card. Whoever has Gallery AR glasses hangs each card on a wall, and that card's painting appears there at its real size.</p>
+  <div id="wallbox">
+    <div id="wall"></div>
+    <div id="wallcap"><span id="wallsize"></span><span>the figure is 1.7 m tall</span></div>
+  </div>
 
+  <div class="steph"><span class="step">1</span>Pick a painting for each card</div>
+  <p class="muted" id="intro" style="margin:0 2px 8px">Each playing card stands for one painting. Whoever has Gallery AR glasses puts the cards on their walls, and each card's painting appears there at its real size.</p>
   <div class="grid" id="grid"></div>
+  <div class="row"><button id="clear">Clear all</button></div>
 
-  <div class="card">
-    <h2>This set</h2>
+  <div class="steph standalone-only"><span class="step">2</span>See it, then send it</div>
+  <p class="muted standalone-only" style="margin:0 2px">See in AR hangs the whole set side by side on a wall at real size (iPhone). Tap one painting on the wall above to see just that one. Share sends the set to a friend with glasses; the set travels inside the link, and no website or server keeps it.</p>
+  <p class="muted glasses-only" style="margin:6px 2px">Changes hang on the glasses straight away.</p>
+
+  <div id="actions">
     <div class="row">
-      <button class="primary" id="share">Share set</button>
-      <button id="toglasses" class="standalone-only">Open on my glasses</button>
-
-      <button id="clear">Clear</button>
+      <button class="primary standalone-only" id="arset">See in AR</button>
+      <button id="share">Share</button>
+      <button id="toglasses" class="standalone-only">On my glasses</button>
     </div>
-    <p class="muted" id="note">The set travels inside the link itself; no website or server keeps it.</p>
+    <p class="muted" id="note" style="margin:6px 2px 0;min-height:1.2em"></p>
   </div>
 
   <div class="card glasses-only">
@@ -105,7 +130,7 @@
 
 <div id="picker" class="hidden"><div class="sheet">
   <div class="row" style="margin-top:0"><strong id="pickfor" style="flex:1"></strong><button id="pickclose">Done</button></div>
-  <div class="row"><button id="pickview" class="standalone-only">See it on my wall (AR)</button><button id="pickempty">Leave this card empty</button></div>
+  <div class="row"><button id="pickempty">Leave this card empty</button></div>
   <p class="muted" id="pickinfo"></p>
   <div class="plist" id="plist"></div>
 </div></div>
@@ -145,7 +170,55 @@ function drawGrid() {
     const t = document.createElement("div"); t.className = "t"; t.textContent = p ? `${p.title} · ${p.artist}` : cardName(c);
     b.append(face, pic, t); b.onclick = () => openPicker(c); g.appendChild(b);
   }
+  drawWall();
 }
+
+// ---------------- the wall: every painting in the set, side by side, to scale ----------------
+const GAP = 0.4, CENTRE = 1.45;   // metres between frames; museums hang centres at about 1.45 m
+const centreOf = p => Math.max(CENTRE, p.height_m / 2 + 0.3);   // big ones hang higher, 30 cm above the floor
+function hungList() { return CARDS.filter(c => byId(set[c])).map(c => ({ card: c, p: byId(set[c]) })); }
+function drawWall() {
+  const wall = $("wall"); wall.innerHTML = '<div class="floor"></div>';
+  const list = hungList();
+  if (!list.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "Your wall is empty. Tap a card below to hang a painting.";
+    wall.appendChild(e); $("wallsize").textContent = ""; $("wallcap").style.visibility = "hidden"; $("arset").disabled = true; return;
+  }
+  $("arset").disabled = false; $("wallcap").style.visibility = "";
+  const person = 0.5, total = list.reduce((a, x) => a + x.p.width_m, 0) + GAP * list.length + person;
+  const tallest = Math.max(1.9, ...list.map(x => centreOf(x.p) + x.p.height_m / 2 + 0.1));
+  const W = wall.clientWidth || 600, H = wall.clientHeight - 30, k = Math.min(W / total, H / tallest), floorY = wall.clientHeight - 14;
+  let x = (W - total * k) / 2;
+  // a 1.7 m figure for scale, at the left
+  const fig = document.createElement("div"); fig.className = "person"; fig.style.left = (x + person * k / 2) + "px";
+  fig.innerHTML = `<svg viewBox="0 0 20 68" width="${1.7 * k * 20 / 68}" height="${1.7 * k}"><circle cx="10" cy="6" r="5"/><path d="M5 13h10a2 2 0 0 1 2 2l1 22h-3v31h-4V46h-2v22H5V37H2l1-22a2 2 0 0 1 2-2z"/></svg>`;
+  wall.appendChild(fig); x += person * k + GAP * k / 2;
+  for (const { card, p } of list) {
+    const w = p.width_m * k, h = p.height_m * k, cy = floorY - centreOf(p) * k;
+    const b = document.createElement("button"); b.className = "hung";
+    Object.assign(b.style, { left: x + "px", top: (cy - h / 2) + "px", width: w + "px", height: h + "px", backgroundImage: `url("${img(p, "thumb")}")` });
+    b.title = `${p.title}, ${sizeText(p)}`;
+    const lab = document.createElement("span"); lab.textContent = card[0] + SUITS[card[1]][0]; if (SUITS[card[1]][2]) lab.className = "red";
+    b.appendChild(lab);
+    b.onclick = () => STANDALONE ? viewOne(p) : openPicker(card);
+    wall.appendChild(b); x += w + GAP * k;
+  }
+  const span = total - person;
+  $("wallsize").textContent = `${list.length} painting${list.length > 1 ? "s" : ""} · ${span.toFixed(1)} m of wall`;
+}
+window.addEventListener("resize", () => catalog.length && drawWall());
+
+async function viewOne(p) {
+  $("note").textContent = "Preparing AR…";
+  try { const ar = await import("./ar.js"); await ar.viewOnWall(p, img(p, "web"), m => $("note").textContent = m); }
+  catch (e) { $("note").textContent = "Couldn't open AR: " + e.message; }
+}
+$("arset").onclick = async () => {
+  const list = hungList(); if (!list.length) return;
+  $("note").textContent = "Preparing AR…";
+  try { const ar = await import("./ar.js"); await ar.viewSetOnWall(list.map(x => ({ p: x.p, url: img(x.p, "web") })), GAP, m => $("note").textContent = m); }
+  catch (e) { $("note").textContent = "Couldn't open AR: " + e.message; }
+};
 
 // ---------------- picker ----------------
 function openPicker(c) {
@@ -157,7 +230,7 @@ function openPicker(c) {
     const d = document.createElement("div"); d.textContent = p.title;
     const sm = document.createElement("small"); sm.textContent = `${p.artist}, ${p.year} · ${sizeText(p)}`; d.appendChild(sm);
     b.append(im, d);
-    b.onclick = () => { set[c] = p.id; saveCurrent(); drawGrid(); showPickInfo(); for (const x of list.children) x.classList.remove("sel"); b.classList.add("sel"); };
+    b.onclick = () => { set[c] = p.id; saveCurrent(); drawGrid(); closePicker(); $("note").textContent = `${cardName(c)}: ${p.title}.`; };
     list.appendChild(b);
   }
   showPickInfo();
@@ -165,16 +238,10 @@ function openPicker(c) {
 function showPickInfo() {
   const p = byId(set[picking]);
   $("pickinfo").textContent = p ? `${p.title}, ${p.artist}. ${sizeText(p)}${p.width_m > 3 || p.height_m > 2.6 ? ": bigger than most walls, so stand well back to see it whole." : "."}` : "No painting on this card.";
-  $("pickview").disabled = !p;
 }
-$("pickclose").onclick = () => { $("picker").classList.add("hidden"); picking = null; };
-$("pickempty").onclick = () => { delete set[picking]; saveCurrent(); drawGrid(); openPicker(picking); };
-$("pickview").onclick = async () => {
-  const p = byId(set[picking]); if (!p) return;
-  $("pickinfo").textContent = "Preparing AR…";
-  try { const ar = await import("./ar.js"); await ar.viewOnWall(p, img(p, "web"), m => $("pickinfo").textContent = m); }
-  catch (e) { $("pickinfo").textContent = "Couldn't open AR: " + e.message; }
-};
+function closePicker() { $("picker").classList.add("hidden"); picking = null; }
+$("pickclose").onclick = closePicker;
+$("pickempty").onclick = () => { delete set[picking]; saveCurrent(); drawGrid(); closePicker(); };
 
 // ---------------- sharing ----------------
 // A set is just card -> painting, carried in the link after "#" (never sent to any server).

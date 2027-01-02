@@ -23,18 +23,40 @@ export async function buildPainting(p, imageUrl) {
   return group;
 }
 
-export async function viewOnWall(p, imageUrl, progress) {
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (!isIOS) { progress?.("Seeing it on your wall works on iPhone for now (AR Quick Look)."); return; }
-  progress?.("Loading the painting…");
-  // For wall placement Quick Look treats the wall like a floor: the model's up axis (+Y) comes out of
-  // the wall and its -Z points up the wall. So lay the painting face-up: front +Z -> +Y, top +Y -> -Z.
-  const scene = new THREE.Group(), painting = await buildPainting(p, imageUrl);
-  painting.rotation.x = -Math.PI / 2; scene.add(painting); scene.updateMatrixWorld(true);
-  progress?.("Preparing AR…");
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// For wall placement Quick Look treats the wall like a floor: the model's up axis (+Y) comes out of
+// the wall and its -Z points up the wall. So lay the art face-up: front +Z -> +Y, top +Y -> -Z.
+async function openOnWall(art) {
+  const scene = new THREE.Group(); art.rotation.x = -Math.PI / 2; scene.add(art); scene.updateMatrixWorld(true);
   const usdz = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: "vertical" } } });
   const url = URL.createObjectURL(new Blob([usdz], { type: "model/vnd.usdz+zip" }));
   const a = document.createElement("a"); a.rel = "ar"; a.href = url; a.appendChild(document.createElement("img"));
   document.body.appendChild(a); a.click(); a.remove();
+}
+
+export async function viewOnWall(p, imageUrl, progress) {
+  if (!isIOS()) { progress?.("Seeing it on your wall works on iPhone for now (AR Quick Look)."); return; }
+  progress?.("Loading the painting…");
+  const painting = await buildPainting(p, imageUrl);
+  progress?.("Preparing AR…");
+  await openOnWall(painting);
   progress?.(`Point your phone at a wall: ${p.title} hangs there at its real size.`);
+}
+
+// The whole set on one wall: side by side, real sizes, centres level, gap metres between frames.
+// Where you tap the wall is the middle of the row.
+export async function viewSetOnWall(items, gap, progress) {
+  if (!isIOS()) { progress?.("Seeing it on your wall works on iPhone for now (AR Quick Look)."); return; }
+  const row = new THREE.Group(), built = [];
+  for (let i = 0; i < items.length; i++) {
+    progress?.(`Loading paintings… ${i + 1} of ${items.length}`);
+    built.push(await buildPainting(items[i].p, items[i].url));
+  }
+  const total = items.reduce((a, x) => a + x.p.width_m, 0) + gap * (items.length - 1);
+  let x = -total / 2;
+  items.forEach((it, i) => { built[i].position.x = x + it.p.width_m / 2; row.add(built[i]); x += it.p.width_m + gap; });
+  progress?.("Preparing AR…");
+  await openOnWall(row);
+  progress?.(`Point your phone at a wall: ${items.length} paintings, ${total.toFixed(1)} m wide, at real size. Step back to see them all.`);
 }
