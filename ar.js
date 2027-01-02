@@ -27,12 +27,26 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 
 // For wall placement Quick Look treats the wall like a floor: the model's up axis (+Y) comes out of
 // the wall and its -Z points up the wall. So lay the art face-up: front +Z -> +Y, top +Y -> -Z.
-async function openOnWall(art) {
-  const scene = new THREE.Group(); art.rotation.x = -Math.PI / 2; scene.add(art); scene.updateMatrixWorld(true);
-  const usdz = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: "vertical" } } });
+async function openOnWall(art, floor = false) {
+  const scene = new THREE.Group();
+  if (floor) {   // standing upright on the floor, bottom of the frame on the ground, facing you
+    const box = new THREE.Box3().setFromObject(art); art.position.y = -box.min.y;
+  } else art.rotation.x = -Math.PI / 2;
+  scene.add(art); scene.updateMatrixWorld(true);
+  const usdz = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true, ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: floor ? "horizontal" : "vertical" } } });
   const url = URL.createObjectURL(new Blob([usdz], { type: "model/vnd.usdz+zip" }));
   const a = document.createElement("a"); a.rel = "ar"; a.href = url; a.appendChild(document.createElement("img"));
   document.body.appendChild(a); a.click(); a.remove();
+}
+
+// Floors are found in a second or two; plain walls can take a long time.
+export async function viewOnFloor(p, imageUrl, progress) {
+  if (!isIOS()) { progress?.("Seeing it in AR works on iPhone for now (AR Quick Look)."); return; }
+  progress?.("Loading the painting…");
+  const painting = await buildPainting(p, imageUrl);
+  progress?.("Preparing AR…");
+  await openOnWall(painting, true);
+  progress?.(`Point your phone at the floor: ${p.title} stands there at its real size.`);
 }
 
 export async function viewOnWall(p, imageUrl, progress) {
@@ -41,7 +55,7 @@ export async function viewOnWall(p, imageUrl, progress) {
   const painting = await buildPainting(p, imageUrl);
   progress?.("Preparing AR…");
   await openOnWall(painting);
-  progress?.(`Point your phone at a wall: ${p.title} hangs there at its real size.`);
+  progress?.(`Point at a wall with some detail (a switch, a frame, a door edge) from about 1.5 m and move slowly sideways. Plain walls are slow to find; "On the floor" starts faster.`);
 }
 
 // The whole set on one wall: side by side, real sizes, centres level, gap metres between frames.
