@@ -62,6 +62,7 @@
   #actions { position:sticky; bottom:0; z-index:6; background:linear-gradient(#1b1d1a00, var(--bg) 30%); padding:18px 0 calc(10px + env(safe-area-inset-bottom)); }
   #actions .row { margin:0; }
   #actions button { flex:1 1 40%; }
+  #actions #arset { flex-basis:100%; }
   #paircode { font-size:22px; letter-spacing:6px; width:9em; background:#30342d; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/build/three.module.min.js" } }</script>
@@ -93,13 +94,12 @@
   <div class="row"><button id="clear">Clear all</button></div>
 
   <div class="steph standalone-only"><span class="step">2</span>See it, then send it</div>
-  <p class="muted standalone-only" style="margin:0 2px">Tap a painting on the wall above to select it; "On my wall" hangs it there at real size (iPhone; plain walls can take a while to find). "On the floor" stands it up on the ground and starts faster. Share sends the set to a friend with glasses; the set travels inside the link, and no website or server keeps it.</p>
+  <p class="muted standalone-only" style="margin:0 2px">Tap a painting on the wall above to select it; "See it in AR" shows it at its exact real size (iPhone). Share sends the set to a friend with glasses; the set travels inside the link, and no website or server keeps it.</p>
   <p class="muted glasses-only" style="margin:6px 2px">Changes hang on the glasses straight away.</p>
 
   <div id="actions">
     <div class="row">
-      <button class="primary standalone-only" id="arset">On my wall</button>
-      <button class="standalone-only" id="arfloor">On the floor</button>
+      <button class="primary standalone-only" id="arset">See it in AR, real size</button>
       <button id="share">Share</button>
       <button id="toglasses" class="standalone-only">On my glasses</button>
     </div>
@@ -186,9 +186,9 @@ function drawWall() {
   const list = hungList();
   if (!list.length) {
     const e = document.createElement("div"); e.className = "empty"; e.textContent = "Your wall is empty. Tap a card below to hang a painting.";
-    wall.appendChild(e); $("wallsize").textContent = ""; $("wallcap").style.visibility = "hidden"; $("arset").disabled = true; $("arfloor").disabled = true; return;
+    wall.appendChild(e); $("wallsize").textContent = ""; $("wallcap").style.visibility = "hidden"; $("arset").disabled = true; return;
   }
-  $("arset").disabled = false; $("arfloor").disabled = false; $("wallcap").style.visibility = "";
+  $("arset").disabled = false; $("wallcap").style.visibility = "";
   const person = 0.5, total = list.reduce((a, x) => a + x.p.width_m, 0) + GAP * list.length + person;
   const tallest = Math.max(1.9, ...list.map(x => centreOf(x.p) + x.p.height_m / 2 + 0.1));
   const W = wall.clientWidth || 600, H = wall.clientHeight - 30, k = Math.min(W / total, H / tallest), floorY = wall.clientHeight - 14;
@@ -212,18 +212,15 @@ function drawWall() {
 }
 window.addEventListener("resize", () => catalog.length && drawWall());
 
-async function viewOne(p) {
-  $("note").textContent = "Preparing AR…";
-  try { const ar = await import("./ar.js"); await ar.viewOnWall(p, img(p, "web"), m => $("note").textContent = m); }
-  catch (e) { $("note").textContent = "Couldn't open AR: " + e.message; }
-}
-// AR shows just the selected painting: one image loads fast; the whole set was too slow.
-$("arset").onclick = () => { const p = byId(set[selected]); if (p) viewOne(p); };
-$("arfloor").onclick = async () => {
+// A prebuilt file (usdz/<id>.usdz: 2048 px JPEG, 1-2.5 MB) opens at once, with no wall/floor setting
+// so Quick Look starts its quickest way; resizing is switched off so the painting stays real size.
+$("arset").onclick = () => {
   const p = byId(set[selected]); if (!p) return;
-  $("note").textContent = "Preparing AR…";
-  try { const ar = await import("./ar.js"); await ar.viewOnFloor(p, img(p, "web"), m => $("note").textContent = m); }
-  catch (e) { $("note").textContent = "Couldn't open AR: " + e.message; }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isIOS) { $("note").textContent = "AR works on iPhone for now (AR Quick Look)."; return; }
+  const a = document.createElement("a"); a.rel = "ar"; a.href = `${SITE}usdz/${p.id}.usdz#allowsContentScaling=0`;
+  a.appendChild(document.createElement("img")); document.body.appendChild(a); a.click(); a.remove();
+  $("note").textContent = `${p.title} appears at its real size (${sizeText(p)}). Pinch-resizing is off, so it stays true to size; drag to move it.`;
 };
 
 // ---------------- picker ----------------

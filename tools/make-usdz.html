@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><script type="importmap">{ "imports": { "three": "../vendor/build/three.module.min.js" } }</script></head><body><pre id="o">start</pre>
+<script type="module">
+import { buildUSDZ } from "../ar.js";
+const o = document.getElementById("o");
+const cat = (await (await fetch("../catalog.json")).json()).paintings;
+for (const p of cat) for (const floor of [true]) {
+  const u = await buildUSDZ(p, `../images/web/${p.id}.jpg`, floor);
+  await fetch(`/save?name=${p.id}.usdz`, { method: "POST", body: u });
+  o.textContent += "\n" + p.id + floor;
+}
+o.textContent += "\nDONE";
+</script></body></html>
