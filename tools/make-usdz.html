@@ -4,7 +4,9 @@ import { buildUSDZ } from "../ar.js";
 const o = document.getElementById("o");
 const cat = (await (await fetch("../catalog.json")).json()).paintings;
 for (const p of cat) for (const floor of [true]) {
-  const u = await buildUSDZ(p, `../images/web/${p.id}.jpg`, floor);
+  // About 2 pixels per millimetre at real size, between 1024 and 4096 px on the long side.
+  const px = Math.min(4096, Math.max(1024, Math.round(Math.max(p.width_m, p.height_m) * 2000)));
+  const u = await buildUSDZ(p, `../images/full/${p.id}.jpg`, floor, px);
   await fetch(`/save?name=${p.id}.usdz`, { method: "POST", body: u });
   o.textContent += "\n" + p.id + floor;
 }

@@ -27,16 +27,16 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 
 // For wall placement Quick Look treats the wall like a floor: the model's up axis (+Y) comes out of
 // the wall and its -Z points up the wall. So lay the art face-up: front +Z -> +Y, top +Y -> -Z.
-async function toUSDZ(art, floor) {
+async function toUSDZ(art, floor, maxTextureSize = 2048) {
   const scene = new THREE.Group();
   if (floor) {   // standing upright on the floor, bottom of the frame on the ground, facing you
     const box = new THREE.Box3().setFromObject(art); art.position.y = -box.min.y;
   } else art.rotation.x = -Math.PI / 2;
   scene.add(art); scene.updateMatrixWorld(true);
-  return new USDZExporter().parseAsync(scene, { quickLookCompatible: true, maxTextureSize: 2048, ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: floor ? "horizontal" : "vertical" } } });
+  return new USDZExporter().parseAsync(scene, { quickLookCompatible: true, maxTextureSize, ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: floor ? "horizontal" : "vertical" } } });
 }
 // Used offline to prebuild usdz/<id>-wall.usdz and -floor.usdz.
-export async function buildUSDZ(p, imageUrl, floor) { return toUSDZ(await buildPainting(p, imageUrl), floor); }
+export async function buildUSDZ(p, imageUrl, floor, maxTextureSize) { return toUSDZ(await buildPainting(p, imageUrl), floor, maxTextureSize); }
 
 async function openOnWall(art, floor = false) {
   const usdz = await toUSDZ(art, floor);

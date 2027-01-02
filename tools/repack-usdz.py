@@ -5,7 +5,7 @@ for n in z.namelist():
     d = z.read(n)
     if n.endswith(".png"):
         p = os.path.join(work, "t.png"); j = os.path.join(work, "t.jpg"); open(p, "wb").write(d)
-        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "88", p, "--out", j], check=True, capture_output=True)
+        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "85", p, "--out", j], check=True, capture_output=True)
         files[n[:-4] + ".jpg"] = open(j, "rb").read()
     else: files[n] = d
 for n in list(files):
