@@ -49,6 +49,8 @@
   #wall { position:relative; width:100%; height:190px; overflow:hidden; }
   #wall .floor { position:absolute; left:0; right:0; bottom:14px; border-top:1px solid #4a4e44; }
   #wall .hung { position:absolute; background:#1f211d center/cover no-repeat; box-shadow:0 0 0 2px #b89a5c, 0 3px 8px #0008; cursor:pointer; padding:0; border:0; border-radius:1px; }
+  #wall .hung.sel { box-shadow:0 0 0 2px var(--accent), 0 0 0 5px #e8cf9a55, 0 3px 8px #0008; }
+  .slot.sel { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
   #wall .hung span { position:absolute; left:0; right:0; top:100%; margin-top:4px; font-size:10.5px; color:var(--dim); text-align:center; white-space:nowrap; }
   #wall .hung span.red { color:#e58a80; }
   #wall .person { position:absolute; bottom:14px; width:0; }
@@ -91,7 +93,7 @@
   <div class="row"><button id="clear">Clear all</button></div>
 
   <div class="steph standalone-only"><span class="step">2</span>See it, then send it</div>
-  <p class="muted standalone-only" style="margin:0 2px">See in AR hangs the whole set side by side on a wall at real size (iPhone). Tap one painting on the wall above to see just that one. Share sends the set to a friend with glasses; the set travels inside the link, and no website or server keeps it.</p>
+  <p class="muted standalone-only" style="margin:0 2px">Tap a painting on the wall above to select it; See in AR hangs that one on your wall at its real size (iPhone). Share sends the set to a friend with glasses; the set travels inside the link, and no website or server keeps it.</p>
   <p class="muted glasses-only" style="margin:6px 2px">Changes hang on the glasses straight away.</p>
 
   <div id="actions">
@@ -150,17 +152,18 @@ const RANKS = { J: "Jack", Q: "Queen", K: "King" }, SUITS = { H: ["♥", "Hearts
 const CARDS = []; for (const s of "HDSC") for (const r of "JQK") CARDS.push(r + s);
 const cardName = c => `${RANKS[c[0]]} of ${SUITS[c[1]][1]}`;
 
-let catalog = [], set = {}, picking = null, ws = null, code = localStorage.getItem("gallery.code") || "";
+let catalog = [], set = {}, picking = null, selected = null, ws = null, code = localStorage.getItem("gallery.code") || "";
 const byId = id => catalog.find(p => p.id === id || p.aka === id);   // aka: the id the old curator used
 const img = (p, size) => SITE + `images/${size}/${p.id}.jpg`;
 const sizeText = p => `${Math.round(p.width_m * 100)} × ${Math.round(p.height_m * 100)} cm`;
 
 // ---------------- the grid ----------------
 function drawGrid() {
+  if (!byId(set[selected])) selected = CARDS.find(c => byId(set[c])) || null;   // keep a painting selected
   const g = $("grid"); g.innerHTML = "";
   for (const c of CARDS) {
     const p = byId(set[c]);
-    const b = document.createElement("button"); b.className = "slot";
+    const b = document.createElement("button"); b.className = "slot" + (c === selected && p ? " sel" : "");
     const face = document.createElement("div"); face.className = "face";
     const r = document.createElement("span"); r.textContent = c[0];
     const s = document.createElement("span"); s.className = "suit" + (SUITS[c[1]][2] ? " red" : ""); s.textContent = SUITS[c[1]][0];
@@ -184,7 +187,7 @@ function drawWall() {
     const e = document.createElement("div"); e.className = "empty"; e.textContent = "Your wall is empty. Tap a card below to hang a painting.";
     wall.appendChild(e); $("wallsize").textContent = ""; $("wallcap").style.visibility = "hidden"; $("arset").disabled = true; return;
   }
-  $("arset").disabled = false; $("wallcap").style.visibility = "";
+  $("arset").disabled = false; const sp = byId(set[selected]); $("arset").textContent = sp ? `See ${sp.title.length > 18 ? "it" : sp.title} in AR` : "See in AR"; $("wallcap").style.visibility = "";
   const person = 0.5, total = list.reduce((a, x) => a + x.p.width_m, 0) + GAP * list.length + person;
   const tallest = Math.max(1.9, ...list.map(x => centreOf(x.p) + x.p.height_m / 2 + 0.1));
   const W = wall.clientWidth || 600, H = wall.clientHeight - 30, k = Math.min(W / total, H / tallest), floorY = wall.clientHeight - 14;
@@ -195,12 +198,12 @@ function drawWall() {
   wall.appendChild(fig); x += person * k + GAP * k / 2;
   for (const { card, p } of list) {
     const w = p.width_m * k, h = p.height_m * k, cy = floorY - centreOf(p) * k;
-    const b = document.createElement("button"); b.className = "hung";
+    const b = document.createElement("button"); b.className = "hung" + (card === selected ? " sel" : "");
     Object.assign(b.style, { left: x + "px", top: (cy - h / 2) + "px", width: w + "px", height: h + "px", backgroundImage: `url("${img(p, "thumb")}")` });
     b.title = `${p.title}, ${sizeText(p)}`;
     const lab = document.createElement("span"); lab.textContent = card[0] + SUITS[card[1]][0]; if (SUITS[card[1]][2]) lab.className = "red";
     b.appendChild(lab);
-    b.onclick = () => STANDALONE ? viewOne(p) : openPicker(card);
+    b.onclick = () => { if (STANDALONE) { selected = card; drawGrid(); $("note").textContent = `Selected: ${p.title}, ${sizeText(p)}.`; } else openPicker(card); };
     wall.appendChild(b); x += w + GAP * k;
   }
   const span = total - person;
@@ -213,12 +216,8 @@ async function viewOne(p) {
   try { const ar = await import("./ar.js"); await ar.viewOnWall(p, img(p, "web"), m => $("note").textContent = m); }
   catch (e) { $("note").textContent = "Couldn't open AR: " + e.message; }
 }
-$("arset").onclick = async () => {
-  const list = hungList(); if (!list.length) return;
-  $("note").textContent = "Preparing AR…";
-  try { const ar = await import("./ar.js"); await ar.viewSetOnWall(list.map(x => ({ p: x.p, url: img(x.p, "web") })), GAP, m => $("note").textContent = m); }
-  catch (e) { $("note").textContent = "Couldn't open AR: " + e.message; }
-};
+// AR shows just the selected painting: one image loads fast; the whole set was too slow.
+$("arset").onclick = () => { const p = byId(set[selected]); if (p) viewOne(p); };
 
 // ---------------- picker ----------------
 function openPicker(c) {
@@ -230,7 +229,7 @@ function openPicker(c) {
     const d = document.createElement("div"); d.textContent = p.title;
     const sm = document.createElement("small"); sm.textContent = `${p.artist}, ${p.year} · ${sizeText(p)}`; d.appendChild(sm);
     b.append(im, d);
-    b.onclick = () => { set[c] = p.id; saveCurrent(); drawGrid(); closePicker(); $("note").textContent = `${cardName(c)}: ${p.title}.`; };
+    b.onclick = () => { set[c] = p.id; selected = c; saveCurrent(); drawGrid(); closePicker(); $("note").textContent = `${cardName(c)}: ${p.title}.`; };
     list.appendChild(b);
   }
   showPickInfo();
